@@ -645,7 +645,7 @@ function shareHTML(kind) {
     <button class="share-btn primary" type="button" data-share="${kind === 'fortune' ? 'fortune' : 'match'}"><span>📸</span> 결과 카드 저장</button>
     <button class="share-btn" type="button" data-copy><span>🔗</span> 링크 복사</button>
   </div>
-  <a class="shop" href="https://ctee.kr/place/ashley_t/store" target="_blank" rel="noopener noreferrer">
+  <a class="shop" href="https://litt.ly/ashley_t" target="_blank" rel="noopener noreferrer">
     <span class="sh-t">✨ 2027년 행운을 기록하는<br>굿노트 가계부 · 다이어리 구경하기</span>
     <span class="sh-d">하루의 운을 남기는 손글씨 다이어리와 스티커 — Ashley Studio</span>
     <span class="sh-go">Ashley Studio <i>→</i></span>
@@ -1013,7 +1013,7 @@ async function drawCard(kind, d) {
 
     ctx.fillStyle = 'rgba(180,168,206,.85)';
     ctx.font = `400 21px ${sans}`;
-    ctx.fillText('행운을 기록하는 2027 다이어리 · ctee.kr/place/ashley_t/store', W / 2, 1248);
+    ctx.fillText('행운을 기록하는 2027 다이어리 · litt.ly/ashley_t', W / 2, 1248);
     ctx.fillStyle = 'rgba(236,207,154,.8)';
     ctx.font = `500 19px ${sans}`;
     ctx.fillText('A S H L E Y   S T U D I O', W / 2, 1280);
@@ -1097,7 +1097,7 @@ async function drawCard(kind, d) {
 
   ctx.fillStyle = 'rgba(180,168,206,.85)';
   ctx.font = `400 22px ${sans}`;
-  ctx.fillText('2027 정미년 · 우리 사이의 결 · ctee.kr/place/ashley_t/store', W / 2, H - 96);
+  ctx.fillText('2027 정미년 · 우리 사이의 결 · litt.ly/ashley_t', W / 2, H - 96);
   ctx.fillStyle = 'rgba(236,207,154,.8)';
   ctx.font = `500 20px ${sans}`;
   ctx.fillText('ASHLEY STUDIO', W / 2, H - 62);
