@@ -981,8 +981,12 @@ async function drawCard(kind, d) {
     ctx.fillText(`일간 ${STEMS[s.dayStem]}${EL_HAN[s.dayEl]} · ${d.stemInfo.name}`, W / 2, 1006);
 
     // 영역 점수 4개
-    ctx.strokeStyle = 'rgba(201,184,255,.14)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(240, 1034); ctx.lineTo(840, 1034); ctx.stroke();
+    const lg0 = ctx.createLinearGradient(240, 0, 840, 0);
+    lg0.addColorStop(0, 'rgba(236,207,154,0)');
+    lg0.addColorStop(.5, 'rgba(236,207,154,.42)');
+    lg0.addColorStop(1, 'rgba(236,207,154,0)');
+    ctx.strokeStyle = lg0; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(240, 1030); ctx.lineTo(840, 1030); ctx.stroke();
     const ay = 1064, colW = 330;
     d.areas.slice(1, 5).forEach((a, i) => {
       const col = i % 2, row = Math.floor(i / 2);
@@ -1083,7 +1087,13 @@ async function drawCard(kind, d) {
 
   ctx.fillStyle = 'rgba(190,178,215,.8)';
   ctx.font = `400 21px ${sans}`;
-  ctx.fillText(`일주 지지 ${d.branchPair.name} · ${d.branchPair.note}`, W / 2, cy + 384);
+  const lg1 = ctx.createLinearGradient(240, 0, 840, 0);
+  lg1.addColorStop(0, 'rgba(236,207,154,0)');
+  lg1.addColorStop(.5, 'rgba(236,207,154,.4)');
+  lg1.addColorStop(1, 'rgba(236,207,154,0)');
+  ctx.strokeStyle = lg1; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(240, cy + 330); ctx.lineTo(840, cy + 330); ctx.stroke();
+  ctx.fillText(`일주 지지 ${d.branchPair.name} · ${d.branchPair.note}`, W / 2, cy + 376);
 
   ctx.fillStyle = 'rgba(180,168,206,.85)';
   ctx.font = `400 22px ${sans}`;
@@ -1234,6 +1244,8 @@ function shareURL(kind, data) {
 }
 
 function showImage(dataUrl, filename) {
+  const t = $('#toast');
+  if (t) { t.classList.remove('show'); clearTimeout(toast._t); }
   const modal = $('#modal');
   $('#modal-img').src = dataUrl;
   const a = $('#modal-dl');
