@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2027 정미년 신년운세 · 우리 궁합 | Ashley Studio</title>
+<meta name="description" content="생년월일과 태어난 시간으로 풀어보는 2027 정미년 신년운세와 우리 궁합. 오행 밸런스, 영역별 운세, 행운 아이템까지. Ashley Studio.">
+<meta name="theme-color" content="#0c071b">
+<meta property="og:type" content="website">
+<meta property="og:title" content="2027 정미년 신년운세 · 우리 궁합">
+<meta property="og:description" content="붉은 양의 해, 내 별빛은 어디로 향할까. 생년월일 하나로 보는 2027 신년운세와 궁합 — Ashley Studio">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔮</text></svg>">
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+  <div class="aurora a1"></div>
+  <div class="aurora a2"></div>
+  <div class="aurora a3"></div>
+  <div class="stars" id="starfield"></div>
+</div>
+
+<div class="app">
+  <header class="masthead">
+    <div class="brand"><span class="brand-star">✦</span> ASHLEY STUDIO</div>
+    <p class="eyebrow">2027 丁未年 · 붉은 양의 해</p>
+    <h1><span class="y">2027</span> 신년운세</h1>
+    <p class="tagline">내 별빛과, 우리 사이의 결</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="운세 종류">
+    <button class="tab active" role="tab" id="tab-fortune" aria-selected="true" aria-controls="panel-fortune" data-panel="fortune">
+      <span class="tab-ico">🔮</span> 2027 신년운세
+    </button>
+    <button class="tab" role="tab" id="tab-match" aria-selected="false" aria-controls="panel-match" data-panel="match">
+      <span class="tab-ico">💫</span> 우리 궁합 보기
+    </button>
+  </nav>
+
+  <main>
+    <!-- ================= 탭 1 : 신년운세 ================= -->
+    <section class="panel active" id="panel-fortune" role="tabpanel" aria-labelledby="tab-fortune">
+      <form class="glass form" id="form-fortune" novalidate>
+        <div class="form-head">
+          <span class="badge">🔮 나의 2027</span>
+          <h2>정미년, 내 별은 어디로</h2>
+          <p>생년월일과 태어난 시간으로 60갑자와 오행을 풀어드려요.</p>
+        </div>
+
+        <label class="field">
+          <span class="label">이름 <em>선택</em></span>
+          <input id="f-name" type="text" maxlength="12" autocomplete="nickname" placeholder="비우면 '당신'이라고 부를게요">
+        </label>
+
+        <label class="field">
+          <span class="label">생년월일</span>
+          <input id="f-birth" type="date" min="1930-01-01" max="2026-12-31" required>
+        </label>
+
+        <label class="field">
+          <span class="label">태어난 시간 <em>12지시</em></span>
+          <span class="select-wrap"><select id="f-hour"></select></span>
+        </label>
+
+        <div class="field">
+          <span class="label">성별</span>
+          <div class="seg" role="radiogroup" aria-label="성별" id="f-gender">
+            <button type="button" class="seg-btn active" data-gender="f" aria-pressed="true">여성</button>
+            <button type="button" class="seg-btn" data-gender="m" aria-pressed="false">남성</button>
+          </div>
+        </div>
+
+        <p class="form-error" id="f-error" hidden></p>
+        <button class="cta" type="submit"><span>✨ 2027 운세 보기</span></button>
+        <p class="hint">같은 생년월일·시간이면 언제나 같은 결과가 나와요.<br>입력한 정보는 서버로 전송되지 않습니다.</p>
+      </form>
+
+      <div class="result" id="out-fortune" hidden aria-live="polite"></div>
+    </section>
+
+    <!-- ================= 탭 2 : 궁합 ================= -->
+    <section class="panel" id="panel-match" role="tabpanel" aria-labelledby="tab-match">
+      <form class="glass form" id="form-match" novalidate>
+        <div class="form-head">
+          <span class="badge">💫 우리 사이</span>
+          <h2>두 사람의 결이 만나면</h2>
+          <p>일간 오행과 지지의 합·충, 2027년의 기운까지 함께 봐요.</p>
+        </div>
+
+        <div class="person" data-person="a">
+          <div class="person-head"><span class="pnum">01</span> 나</div>
+          <label class="field">
+            <span class="label">이름 <em>선택</em></span>
+            <input id="a-name" type="text" maxlength="12" autocomplete="nickname" placeholder="비우면 '나'">
+          </label>
+          <div class="row2">
+            <label class="field">
+              <span class="label">생년월일</span>
+              <input id="a-birth" type="date" min="1930-01-01" max="2026-12-31">
+            </label>
+            <label class="field">
+              <span class="label">태어난 시간</span>
+              <span class="select-wrap"><select id="a-hour"></select></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="person" data-person="b">
+          <div class="person-head"><span class="pnum">02</span> 상대방</div>
+          <label class="field">
+            <span class="label">이름 <em>선택</em></span>
+            <input id="b-name" type="text" maxlength="12" autocomplete="nickname" placeholder="비우면 '상대'">
+          </label>
+          <div class="row2">
+            <label class="field">
+              <span class="label">생년월일</span>
+              <input id="b-birth" type="date" min="1930-01-01" max="2026-12-31">
+            </label>
+            <label class="field">
+              <span class="label">태어난 시간</span>
+              <span class="select-wrap"><select id="b-hour"></select></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="label">우리는</span>
+          <div class="seg seg-wrap" role="radiogroup" aria-label="관계" id="m-rel">
+            <button type="button" class="seg-btn active" data-rel="couple" aria-pressed="true">연인·부부</button>
+            <button type="button" class="seg-btn" data-rel="friend" aria-pressed="false">친구</button>
+            <button type="button" class="seg-btn" data-rel="family" aria-pressed="false">가족·아이</button>
+            <button type="button" class="seg-btn" data-rel="work" aria-pressed="false">동료</button>
+          </div>
+        </div>
+
+        <p class="form-error" id="m-error" hidden></p>
+        <button class="cta" type="submit"><span>💫 궁합 보기</span></button>
+        <p class="hint">두 사람 모두 생년월일이 필요해요. 시간을 모르면 '모름'을 골라 주세요.</p>
+      </form>
+
+      <div class="result" id="out-match" hidden aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p>Ashley Studio · 2027 정미년 운세</p>
+    <p class="tiny">재미로 보는 오락용 콘텐츠예요. 입력값은 브라우저 안에서만 계산됩니다.</p>
+  </footer>
+</div>
+
+<!-- 이미지 저장 모달 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-bg" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-top">
+      <h3 id="modal-title">결과 카드</h3>
+      <button class="modal-close" type="button" aria-label="닫기" data-close>✕</button>
+    </div>
+    <p class="modal-tip">이미지를 길게 눌러 <b>이미지 저장</b>을 선택하거나, 아래 버튼을 눌러 저장하세요.</p>
+    <div class="modal-imgwrap"><img id="modal-img" alt="2027 운세 결과 카드"></div>
+    <a class="cta ghost-btn" id="modal-dl" download="ashley-2027-fortune.png">📥 이미지 다운로드</a>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
