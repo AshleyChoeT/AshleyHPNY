@@ -596,20 +596,22 @@ function pick2(arr, seed) {
 }
 
 /* ---------------- 결과 렌더링 : 신년운세 ---------------- */
+let ringSeq = 0;
 function scoreRing(score, caption) {
   const C = 2 * Math.PI * 86;
   const off = C * (1 - score / 100);
+  const uid = 'sg' + (++ringSeq);
   return `<div class="score-wrap" aria-label="점수 ${score}점">
     <svg viewBox="0 0 200 200" aria-hidden="true">
       <defs>
-        <linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id="${uid}" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#a98bff"/>
           <stop offset=".55" stop-color="#e4d4ff"/>
           <stop offset="1" stop-color="#eccf9a"/>
         </linearGradient>
       </defs>
       <circle class="score-track" cx="100" cy="100" r="86"/>
-      <circle class="score-bar" cx="100" cy="100" r="86"
+      <circle class="score-bar" cx="100" cy="100" r="86" stroke="url(#${uid})"
         stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${C.toFixed(2)}"
         data-off="${off.toFixed(2)}" style="transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)"/>
     </svg>
@@ -1098,6 +1100,52 @@ function fillHourSelect(sel) {
     HOURS.map(h => `<option value="${h.i}">${h.label}</option>`).join('');
 }
 
+/* ---------- 생년월일: 년 / 월 / 일 ---------- */
+function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+
+function initBirth(container) {
+  const ySel = container.querySelector('[data-part="y"]');
+  const mSel = container.querySelector('[data-part="m"]');
+  const dSel = container.querySelector('[data-part="d"]');
+
+  let years = '';
+  for (let y = 2026; y >= 1930; y--) years += `<option value="${y}">${y}년</option>`;
+  ySel.innerHTML = '<option value="">년</option>' + years;
+  mSel.innerHTML = '<option value="">월</option>' +
+    Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">${i + 1}월</option>`).join('');
+
+  const refreshDays = keepValue => {
+    const y = +ySel.value || 2000, m = +mSel.value || 1;
+    const prev = keepValue ? dSel.value : '';
+    const max = daysInMonth(y, m);
+    dSel.innerHTML = '<option value="">일</option>' +
+      Array.from({ length: max }, (_, i) => `<option value="${i + 1}">${i + 1}일</option>`).join('');
+    if (prev && +prev <= max) dSel.value = prev;
+  };
+  ySel.addEventListener('change', () => refreshDays(true));
+  mSel.addEventListener('change', () => refreshDays(true));
+  refreshDays(false);
+  container._refresh = refreshDays;
+}
+
+function readBirthFrom(container) {
+  const y = container.querySelector('[data-part="y"]').value;
+  const m = container.querySelector('[data-part="m"]').value;
+  const d = container.querySelector('[data-part="d"]').value;
+  if (!y || !m || !d) return '';
+  const pad = n => String(n).padStart(2, '0');
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+
+function setBirthTo(container, ymd) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
+  if (!m) return;
+  container.querySelector('[data-part="y"]').value = String(+m[1]);
+  container.querySelector('[data-part="m"]').value = String(+m[2]);
+  if (container._refresh) container._refresh(true);
+  container.querySelector('[data-part="d"]').value = String(+m[3]);
+}
+
 function initStars() {
   const wrap = $('#starfield');
   const rnd = mulberry32(20271231);
@@ -1211,12 +1259,12 @@ async function openCard(kind) {
 
 function readFortuneForm() {
   const name = $('#f-name').value.trim();
-  const birth = $('#f-birth').value;
+  const birth = readBirthFrom(document.querySelector('[data-birth="f"]'));
   const hourVal = $('#f-hour').value;
   const gender = document.querySelector('#f-gender .seg-btn.active').dataset.gender;
   const err = $('#f-error');
   if (!parseBirth(birth)) {
-    err.textContent = '생년월일을 선택해 주세요.';
+    err.textContent = '생년월일의 년·월·일을 모두 선택해 주세요.';
     err.hidden = false;
     return null;
   }
@@ -1232,14 +1280,14 @@ function readFortuneForm() {
 function readMatchForm() {
   const aName = $('#a-name').value.trim();
   const bName = $('#b-name').value.trim();
-  const aBirth = $('#a-birth').value;
-  const bBirth = $('#b-birth').value;
+  const aBirth = readBirthFrom(document.querySelector('[data-birth="a"]'));
+  const bBirth = readBirthFrom(document.querySelector('[data-birth="b"]'));
   const aHour = $('#a-hour').value;
   const bHour = $('#b-hour').value;
   const rel = document.querySelector('#m-rel .seg-btn.active').dataset.rel;
   const err = $('#m-error');
   if (!parseBirth(aBirth) || !parseBirth(bBirth)) {
-    err.textContent = '두 사람의 생년월일을 모두 선택해 주세요.';
+    err.textContent = '두 사람 모두 년·월·일을 선택해 주세요.';
     err.hidden = false;
     return null;
   }
@@ -1290,6 +1338,7 @@ function init() {
   fillHourSelect($('#f-hour'));
   fillHourSelect($('#a-hour'));
   fillHourSelect($('#b-hour'));
+  document.querySelectorAll('[data-birth]').forEach(initBirth);
 
   // 탭
   document.querySelectorAll('.tab').forEach(t => {
@@ -1351,7 +1400,7 @@ function init() {
   const t = q.get('t');
   if (t === 'f' && parseBirth(q.get('b'))) {
     $('#f-name').value = q.get('n') || '';
-    $('#f-birth').value = q.get('b');
+    setBirthTo(document.querySelector('[data-birth="f"]'), q.get('b'));
     $('#f-hour').value = q.get('h') || '';
     const g = q.get('g') === 'm' ? 'm' : 'f';
     document.querySelectorAll('#f-gender .seg-btn').forEach(b => {
@@ -1364,8 +1413,8 @@ function init() {
   } else if (t === 'm' && parseBirth(q.get('ab')) && parseBirth(q.get('bb'))) {
     $('#a-name').value = q.get('an') || '';
     $('#b-name').value = q.get('bn') || '';
-    $('#a-birth').value = q.get('ab');
-    $('#b-birth').value = q.get('bb');
+    setBirthTo(document.querySelector('[data-birth="a"]'), q.get('ab'));
+    setBirthTo(document.querySelector('[data-birth="b"]'), q.get('bb'));
     $('#a-hour').value = q.get('ah') || '';
     $('#b-hour').value = q.get('bh') || '';
     const rel = q.get('r');
