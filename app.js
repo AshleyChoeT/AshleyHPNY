@@ -90,11 +90,15 @@ function josaFor(word) {
            gwa: jong ? '과' : '와', ro: (!jong || jong === 8) ? '로' : '으로' };
 }
 const JOSA_MAP = { '가':'i','이':'i','는':'eun','은':'eun','를':'eul','을':'eul','과':'gwa','와':'gwa','로':'ro','으로':'ro' };
+/* '나/너/저'는 조사가 붙으면 형태가 바뀜 ('나가' → '내가') */
+const JOSA_SPECIAL = { '나':{ '가':'내가','이':'내가' }, '너':{ '가':'네가','이':'네가' }, '저':{ '가':'제가','이':'제가' } };
 function fillName(text, key, name, doEscape) {
   const j = josaFor(name);
   const shown = doEscape === false ? name : esc(name);
+  const special = JOSA_SPECIAL[String(name).trim()];
   return text
-    .replace(new RegExp('\\{' + key + '\\}(가|이|는|은|를|을|과|와|으로|로)', 'g'), (m, p) => shown + j[JOSA_MAP[p]])
+    .replace(new RegExp('\\{' + key + '\\}(가|이|는|은|를|을|과|와|으로|로)', 'g'), (m, p) =>
+      (special && special[p]) ? special[p] : shown + j[JOSA_MAP[p]])
     .replace(new RegExp('\\{' + key + '\\}', 'g'), shown);
 }
 function fillNames(text, A, B, doEscape) { return fillName(fillName(text, 'A', A, doEscape), 'B', B, doEscape); }
