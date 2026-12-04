@@ -223,7 +223,8 @@ select option{background:#160e2e;color:var(--ink)}
 .score-cap{font-size:10.5px;letter-spacing:.22em;color:var(--muted);margin-top:6px}
 .stars-line{margin-top:6px;font-size:15px;letter-spacing:.28em;color:var(--gold);text-shadow:0 0 12px rgba(236,207,154,.5)}
 .stars-line .off{color:rgba(236,207,154,.22);text-shadow:none}
-.hero-sub{margin:12px auto 0;max-width:300px;font-size:12.5px;color:var(--muted);line-height:1.7;word-break:keep-all}
+.hero-sub{margin:12px auto 0;max-width:310px;font-size:12.5px;color:var(--muted);line-height:1.7;word-break:keep-all}
+.hero-sub .nowrap{white-space:nowrap}
 
 /* 일간 */
 .pillar-row{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:14px}

@@ -692,7 +692,7 @@ function renderFortune(f) {
       <div class="hero-keyword">“${f.keyword}”</div>
       ${scoreRing(f.score, '2027 TOTAL')}
       ${starsLine(f.score)}
-      <p class="hero-sub">${f.elementLine} · 일간 <b>${STEMS[s.dayStem]}${EL_HAN[s.dayEl]}</b>의 기운으로 봤어요.</p>
+      <p class="hero-sub">${f.elementLine}<br><span class="nowrap">일간 <b>${STEMS[s.dayStem]}${EL_HAN[s.dayEl]}</b>의 기운으로 봤어요</span></p>
     </div>
 
     <div class="glass card">
