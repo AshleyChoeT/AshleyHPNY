@@ -78,6 +78,26 @@ function hash(str) {
   return h >>> 0;
 }
 function pick(arr, seed) { return arr[hash(String(seed)) % arr.length]; }
+
+/* 이름 뒤 조사(받침) 처리 — '하늘가' → '하늘이' */
+function josaFor(word) {
+  const ch = String(word).trim().slice(-1);
+  const code = ch.charCodeAt(0);
+  let jong = 0;
+  if (code >= 0xAC00 && code <= 0xD7A3) jong = (code - 0xAC00) % 28;
+  else if (/[013678]/.test(ch)) jong = 1;      // 영·일·삼·육·칠·팔
+  return { i: jong ? '이' : '가', eun: jong ? '은' : '는', eul: jong ? '을' : '를',
+           gwa: jong ? '과' : '와', ro: (!jong || jong === 8) ? '로' : '으로' };
+}
+const JOSA_MAP = { '가':'i','이':'i','는':'eun','은':'eun','를':'eul','을':'eul','과':'gwa','와':'gwa','로':'ro','으로':'ro' };
+function fillName(text, key, name, doEscape) {
+  const j = josaFor(name);
+  const shown = doEscape === false ? name : esc(name);
+  return text
+    .replace(new RegExp('\\{' + key + '\\}(가|이|는|은|를|을|과|와|으로|로)', 'g'), (m, p) => shown + j[JOSA_MAP[p]])
+    .replace(new RegExp('\\{' + key + '\\}', 'g'), shown);
+}
+function fillNames(text, A, B, doEscape) { return fillName(fillName(text, 'A', A, doEscape), 'B', B, doEscape); }
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
 }
@@ -480,7 +500,7 @@ function buildFortune(input) {
     if (a.key !== 'total') {
       v = clamp(score + (hash(seed + a.key) % 19) - 9, 56, 99);
     }
-    const text = `${AREA_OPEN[el][a.key]} ${pick(AREA_ADVICE[a.key], seed + a.key)} ${CLOSER[fire.k]}`;
+    const text = `${AREA_OPEN[el][a.key]} ${pick(AREA_ADVICE[a.key], seed + a.key)}`;
     return { ...a, score: v, text };
   });
 
@@ -500,6 +520,7 @@ function buildFortune(input) {
     fire: fire.k,
     keyword: pick(KEYWORDS[fire.k], seed + 'kw'),
     elementLine: `${fire.label} 해입니다`,
+    closer: CLOSER[fire.k],
     stemInfo: STEM_INFO[s.dayStem],
     areas,
     lucky: {
@@ -542,7 +563,7 @@ function buildMatch(input) {
   ];
 
   const names = { A: input.aName || '나', B: input.bName || '상대' };
-  const fill = str => str.replace(/\{A\}/g, esc(names.A)).replace(/\{B\}/g, esc(names.B));
+  const fill = str => fillNames(str, names.A, names.B);
 
   return {
     kind:'match',
@@ -556,6 +577,7 @@ function buildMatch(input) {
     score,
     title: `${EL_SHORT[ea]}(${EL_HAN[ea]})과 ${EL_SHORT[eb]}(${EL_HAN[eb]})이 만나 ${TITLE_TAIL[type]}`,
     chemi,
+    plusTpl: pick2(TYPE_PLUS[type], seed + 'plus')[0],
     plus: pick2(TYPE_PLUS[type], seed + 'plus').map(fill),
     watch: pick2(TYPE_WATCH[type], seed + 'watch').map(fill),
     together: pick2(TYPE_TOGETHER[type], seed + 'toge').map(fill),
@@ -574,10 +596,10 @@ function pick2(arr, seed) {
 }
 
 /* ---------------- 결과 렌더링 : 신년운세 ---------------- */
-function scoreRing(score, size) {
+function scoreRing(score, caption) {
   const C = 2 * Math.PI * 86;
   const off = C * (1 - score / 100);
-  return `<div class="score-wrap" aria-label="종합 운세 ${score}점">
+  return `<div class="score-wrap" aria-label="점수 ${score}점">
     <svg viewBox="0 0 200 200" aria-hidden="true">
       <defs>
         <linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="1">
@@ -593,7 +615,7 @@ function scoreRing(score, size) {
     </svg>
     <div class="score-center">
       <div class="score-num">${score}<i>점</i></div>
-      <div class="score-cap">2027 TOTAL</div>
+      <div class="score-cap">${caption || '2027 TOTAL'}</div>
     </div>
   </div>`;
 }
@@ -632,7 +654,7 @@ function renderFortune(f) {
 
   const balRows = ELS.map(e => `
     <div class="bal-row">
-      <div class="bal-name">${EL_EMOJI[e]} <b>${e}</b></div>
+      <div class="bal-name"><span class="elglyph" style="color:${EL_HEX[e]}">${EL_HAN[e]}</span> <b>${e}</b></div>
       <div class="bal-track"><div class="bal-fill" data-w="${p[e]}" style="background:linear-gradient(90deg,${EL_HEX[e]}88,${EL_HEX[e]})"></div></div>
       <div class="bal-pct">${p[e]}%</div>
     </div>`).join('');
@@ -650,7 +672,7 @@ function renderFortune(f) {
 
   const qRows = f.quarters.map((q, i) => {
     const labels = ['1분기','2분기','3분기','4분기'];
-    return `<div class="q-row${i === 0 ? ' now' : ''}"><div class="q-badge">${labels[i]}</div><p>${q}</p></div>`;
+    return `<div class="q-row"><div class="q-badge">${labels[i]}</div><p>${q}</p></div>`;
   }).join('');
 
   return `
@@ -662,9 +684,9 @@ function renderFortune(f) {
     <div class="glass card hero-card">
       <div class="hero-name"><b>${esc(f.name)}</b> 님 · ${s.yearLabel}년생 · ${BRANCH_ANIMAL[s.year.branch]}띠</div>
       <div class="hero-keyword">“${f.keyword}”</div>
-      ${scoreRing(f.score)}
+      ${scoreRing(f.score, '2027 TOTAL')}
       ${starsLine(f.score)}
-      <p class="hero-sub">${f.elementLine} · 일간 <b>${STEMS[s.dayStem]}${EL_HAN[s.dayEl]}</b>(${f.stemInfo.name})의 기운으로 봤어요.</p>
+      <p class="hero-sub">${f.elementLine} · 일간 <b>${STEMS[s.dayStem]}${EL_HAN[s.dayEl]}</b>의 기운으로 봤어요.</p>
     </div>
 
     <div class="glass card">
@@ -676,7 +698,7 @@ function renderFortune(f) {
         ${pillarHTML(s.hour, '시주')}
       </div>
       <div class="daystem">
-        <div class="daystem-ico">${f.stemInfo.icon}</div>
+        <div class="daystem-ico">${STEMS[s.dayStem]}</div>
         <div>
           <h4>${STEMS[s.dayStem]}${EL_HAN[s.dayEl]} · ${f.stemInfo.name}</h4>
           <p>${f.stemInfo.desc}</p>
@@ -697,25 +719,26 @@ function renderFortune(f) {
       <div class="lucky">
         <div class="lucky-item">
           <div class="lk-t">행운의 컬러</div>
-          <div class="lk-v"><span class="swatch" style="background:${f.lucky.color.hex}"></span>${f.lucky.color.name}</div>
+          <div class="lk-v with-dot"><span class="swatch" style="background:${f.lucky.color.hex}"></span>${f.lucky.color.name}</div>
         </div>
         <div class="lucky-item">
           <div class="lk-t">행운의 숫자</div>
-          <div class="lk-v">${f.lucky.number}<small>· ${f.lucky.number}일, ${f.lucky.number}번째 약속</small></div>
+          <div class="lk-v">${f.lucky.number}<small>${f.lucky.number}일 · ${f.lucky.number}번째 약속</small></div>
         </div>
         <div class="lucky-item">
           <div class="lk-t">행운의 방위</div>
-          <div class="lk-v">${f.lucky.direction.split(' · ')[0]}<small>· ${f.lucky.direction.split(' · ')[1]}</small></div>
+          <div class="lk-v">${f.lucky.direction.split(' · ')[0]}<small>${f.lucky.direction.split(' · ')[1]}</small></div>
         </div>
         <div class="lucky-item">
           <div class="lk-t">주의할 달</div>
-          <div class="lk-v">${f.lucky.months}<small>· 큰 결정은 미루기</small></div>
+          <div class="lk-v">${f.lucky.months.replace(', ', ' · ')}<small>큰 결정은 미루기</small></div>
         </div>
       </div>
     </div>
 
     <div class="glass card">
       <div class="card-label"><span class="ln"></span>2027년의 흐름</div>
+      <p class="flow-closer">${f.closer}</p>
       <div class="flow-half">
         <div class="half"><h5>상반기</h5><p>${f.halves.up}</p></div>
         <div class="half"><h5>하반기</h5><p>${f.halves.down}</p></div>
@@ -756,7 +779,7 @@ function renderMatch(m) {
           <div class="pp-el">${EL_EMOJI[m.elements.b]} ${EL_SHORT[m.elements.b]}(${EL_HAN[m.elements.b]})</div>
         </div>
       </div>
-      ${scoreRing(m.score)}
+      ${scoreRing(m.score, '궁합 점수')}
       ${starsLine(m.score)}
       <p class="match-title">${m.title}</p>
     </div>
@@ -880,23 +903,23 @@ async function drawCard(kind, d) {
 
   if (kind === 'fortune') {
     const s = d.s;
+    ctx.textAlign = 'center';
     ctx.fillStyle = '#ffffff';
-    ctx.font = `700 56px ${serif}`;
-    ctx.fillText('2027 신년운세', W / 2, 236);
+    ctx.font = `700 54px ${serif}`;
+    ctx.fillText('2027 신년운세', W / 2, 226);
 
     ctx.fillStyle = 'rgba(214,203,240,.92)';
-    ctx.font = `400 30px ${sans}`;
-    ctx.fillText(`${d.name} 님`, W / 2, 288);
+    ctx.font = `400 28px ${sans}`;
+    ctx.fillText(`${d.name} 님`, W / 2, 272);
 
     // 키워드
     ctx.fillStyle = '#efe6ff';
-    ctx.font = `700 40px ${serif}`;
-    const kwLines = wrapText(ctx, `“${d.keyword}”`, W / 2, 366, 780, 56, 2);
+    ctx.font = `700 37px ${serif}`;
+    wrapText(ctx, `“${d.keyword}”`, W / 2, 336, 800, 48, 2);
 
-    const ringY = 560 + (kwLines > 1 ? 20 : 0);
     // 링
-    const r = 128;
-    ctx.lineWidth = 22;
+    const ringY = 556, r = 116;
+    ctx.lineWidth = 20;
     ctx.strokeStyle = 'rgba(255,255,255,.08)';
     ctx.beginPath(); ctx.arc(W / 2, ringY, r, 0, Math.PI * 2); ctx.stroke();
 
@@ -909,72 +932,81 @@ async function drawCard(kind, d) {
     ctx.stroke();
     ctx.shadowBlur = 0;
 
+    ctx.fillStyle = 'rgba(190,178,215,.88)';
+    ctx.font = `400 20px ${sans}`;
+    ctx.fillText('2 0 2 7   종 합 운 세', W / 2, ringY - 58);
+
     ctx.fillStyle = '#ffffff';
-    ctx.font = `700 108px ${serif}`;
-    ctx.fillText(String(d.score), W / 2, ringY + 26);
+    ctx.font = `700 96px ${serif}`;
+    ctx.fillText(String(d.score), W / 2, ringY + 22);
     ctx.fillStyle = 'rgba(200,188,228,.95)';
-    ctx.font = `400 30px ${sans}`;
-    ctx.fillText('점 · 100점 만점', W / 2, ringY + 76);
+    ctx.font = `400 22px ${sans}`;
+    ctx.fillText('100점 만점', W / 2, ringY + 62);
 
     // 오행 밸런스
-    const by = ringY + 200;
     ctx.textAlign = 'left';
-    let bx = W / 2 - 300;
+    ctx.fillStyle = 'rgba(236,207,154,.88)';
+    ctx.font = `500 18px ${sans}`;
+    ctx.fillText('오 행   밸 런 스', 240, 748);
+
+    const by = 788, bx = 240;
     ELS.forEach((e, i) => {
-      const y = by + i * 52;
+      const y = by + i * 42;
       ctx.fillStyle = 'rgba(226,217,247,.9)';
-      ctx.font = `500 26px ${sans}`;
-      ctx.fillText(`${e} ${EL_HAN[e]}`, bx, y + 8);
-      const trackX = bx + 140, trackW = 330;
-      ctx.fillStyle = 'rgba(255,255,255,.08)';
-      roundRect(ctx, trackX, y - 8, trackW, 16, 8); ctx.fill();
-      const fw = Math.max(10, trackW * (s.pct[e] / 100));
-      ctx.fillStyle = EL_HEX[e];
-      roundRect(ctx, trackX, y - 8, fw, 16, 8); ctx.fill();
-      ctx.fillStyle = 'rgba(232,224,250,.95)';
       ctx.font = `500 24px ${sans}`;
+      ctx.fillText(`${EL_HAN[e]} ${e}`, bx, y + 6);
+      const trackX = bx + 132, trackW = 330;
+      ctx.fillStyle = 'rgba(255,255,255,.08)';
+      roundRect(ctx, trackX, y - 7, trackW, 14, 7); ctx.fill();
+      if (s.pct[e] > 0) {
+        ctx.fillStyle = EL_HEX[e];
+        roundRect(ctx, trackX, y - 7, Math.max(12, trackW * (s.pct[e] / 100)), 14, 7); ctx.fill();
+      }
+      ctx.fillStyle = 'rgba(232,224,250,.95)';
+      ctx.font = `500 22px ${sans}`;
       ctx.textAlign = 'right';
-      ctx.fillText(`${s.pct[e]}%`, bx + 600, y + 8);
+      ctx.fillText(`${s.pct[e]}%`, bx + 600, y + 6);
       ctx.textAlign = 'left';
     });
 
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(190,178,215,.9)';
-    ctx.font = `400 24px ${sans}`;
-    ctx.fillText(`일간 ${STEMS[s.dayStem]}${EL_HAN[s.dayEl]} · ${d.stemInfo.name}`, W / 2, by + 300);
+    ctx.font = `400 22px ${sans}`;
+    ctx.fillText(`일간 ${STEMS[s.dayStem]}${EL_HAN[s.dayEl]} · ${d.stemInfo.name}`, W / 2, 1006);
 
     // 영역 점수 4개
-    const ay = by + 356;
+    ctx.strokeStyle = 'rgba(201,184,255,.14)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(240, 1034); ctx.lineTo(840, 1034); ctx.stroke();
+    const ay = 1064, colW = 330;
     d.areas.slice(1, 5).forEach((a, i) => {
       const col = i % 2, row = Math.floor(i / 2);
-      const x = W / 2 - 300 + col * 320, y = ay + row * 56;
+      const x = W / 2 - 300 + col * colW, y = ay + row * 40;
       ctx.textAlign = 'left';
       ctx.fillStyle = 'rgba(226,217,247,.92)';
-      ctx.font = `500 25px ${sans}`;
+      ctx.font = `500 22px ${sans}`;
       ctx.fillText(a.label, x, y);
       ctx.fillStyle = 'rgba(236,207,154,.96)';
-      ctx.font = `700 25px ${sans}`;
+      ctx.font = `700 22px ${sans}`;
       ctx.textAlign = 'right';
       ctx.fillText(`${a.score}`, x + 250, y);
       ctx.textAlign = 'left';
     });
 
     // 행운 아이템
-    const ly = ay + 150;
-    ctx.fillStyle = 'rgba(236,207,154,.9)';
-    ctx.font = `500 20px ${sans}`;
     ctx.textAlign = 'center';
-    ctx.fillText('2 0 2 7   L U C K Y', W / 2, ly);
-    ctx.font = `500 27px ${sans}`;
+    ctx.fillStyle = 'rgba(236,207,154,.9)';
+    ctx.font = `500 18px ${sans}`;
+    ctx.fillText('2 0 2 7   L U C K Y', W / 2, 1152);
     ctx.fillStyle = 'rgba(244,238,255,.96)';
-    ctx.fillText(`${d.lucky.color.name} · ${d.lucky.number} · ${d.lucky.direction.split(' · ')[0]} · ${d.lucky.months} 조심`, W / 2, ly + 44);
+    ctx.font = `500 24px ${sans}`;
+    ctx.fillText(`${d.lucky.color.name} · ${d.lucky.number} · ${d.lucky.direction.split(' · ')[0]} · ${d.lucky.months} 주의`, W / 2, 1188);
 
     ctx.fillStyle = 'rgba(180,168,206,.85)';
-    ctx.font = `400 22px ${sans}`;
-    ctx.fillText('행운을 기록하는 2027 다이어리 · ctee.kr/place/ashley_t/store', W / 2, H - 96);
+    ctx.font = `400 21px ${sans}`;
+    ctx.fillText('행운을 기록하는 2027 다이어리 · ctee.kr/place/ashley_t/store', W / 2, 1248);
     ctx.fillStyle = 'rgba(236,207,154,.8)';
-    ctx.font = `500 20px ${sans}`;
-    ctx.fillText('ASHLEY STUDIO', W / 2, H - 62);
+    ctx.font = `500 19px ${sans}`;
+    ctx.fillText('A S H L E Y   S T U D I O', W / 2, 1280);
     return c.toDataURL('image/png');
   }
 
@@ -1016,7 +1048,7 @@ async function drawCard(kind, d) {
   wrapText(ctx, d.title, W / 2, ringY + 176, 800, 48, 3);
 
   // 케미
-  let cy = ringY + 320;
+  let cy = ringY + 286;
   const cx = W / 2 - 300;
   d.chemi.forEach((c2, i) => {
     const y = cy + i * 56;
@@ -1040,8 +1072,12 @@ async function drawCard(kind, d) {
   // 한 줄 요약
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(214,203,240,.92)';
-  ctx.font = `400 25px ${sans}`;
-  wrapText(ctx, d.plus[0].replace(/<[^>]+>/g, ''), W / 2, cy + 290, 800, 40, 3);
+  ctx.font = `400 24px ${sans}`;
+  wrapText(ctx, fillNames(d.plusTpl, d.names.A, d.names.B, false), W / 2, cy + 268, 800, 38, 3);
+
+  ctx.fillStyle = 'rgba(190,178,215,.8)';
+  ctx.font = `400 21px ${sans}`;
+  ctx.fillText(`일주 지지 ${d.branchPair.name} · ${d.branchPair.note}`, W / 2, cy + 384);
 
   ctx.fillStyle = 'rgba(180,168,206,.85)';
   ctx.font = `400 22px ${sans}`;
@@ -1224,6 +1260,7 @@ function submitFortune(keepUrl) {
   const out = $('#out-fortune');
   out.innerHTML = renderFortune(f);
   out.hidden = false;
+  $('#form-fortune').classList.add('is-hidden');
   animateBars(out);
   if (!keepUrl) {
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
@@ -1239,6 +1276,7 @@ function submitMatch(keepUrl) {
   const out = $('#out-match');
   out.innerHTML = renderMatch(m);
   out.hidden = false;
+  $('#form-match').classList.add('is-hidden');
   animateBars(out);
   if (!keepUrl) {
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
@@ -1292,8 +1330,13 @@ function init() {
 
     const reset = e.target.closest('[data-reset]');
     if (reset) {
-      if (reset.dataset.reset === 'fortune') { $('#out-fortune').hidden = true; $('#out-fortune').innerHTML = ''; }
-      else { $('#out-match').hidden = true; $('#out-match').innerHTML = ''; }
+      if (reset.dataset.reset === 'fortune') {
+        $('#out-fortune').hidden = true; $('#out-fortune').innerHTML = '';
+        $('#form-fortune').classList.remove('is-hidden');
+      } else {
+        $('#out-match').hidden = true; $('#out-match').innerHTML = '';
+        $('#form-match').classList.remove('is-hidden');
+      }
       document.querySelector('.panel.active').scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
